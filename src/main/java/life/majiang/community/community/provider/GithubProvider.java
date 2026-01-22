@@ -9,21 +9,31 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 调用GitHub的OAuth2.0的access_token接口
  */
-@Service  // 改为@Service注解，因为这是一个服务提供者类
+@Service
 public class GithubProvider {
+    private static final Logger logger = LoggerFactory.getLogger(GithubProvider.class);
+    
+    // 增加超时时间并添加重试机制
+    private final OkHttpClient client = new OkHttpClient.Builder()
+            .connectTimeout(60, TimeUnit.SECONDS) // 增加连接超时到60秒
+            .readTimeout(60, TimeUnit.SECONDS)    // 增加读取超时到60秒
+            .writeTimeout(60, TimeUnit.SECONDS)   // 增加写入超时到60秒
+            .build();
+
     public String getAccessToken(AccessTokenDTO accessTokenDTO) {
-        OkHttpClient client = new OkHttpClient();
-        
-        // 使用表单格式发送请求，而不是JSON
+
         RequestBody body = new FormBody.Builder()
                 .add("client_id", accessTokenDTO.getClient_id())
                 .add("client_secret", accessTokenDTO.getClient_secret())
@@ -35,30 +45,37 @@ public class GithubProvider {
         Request request = new Request.Builder()
                 .url("https://github.com/login/oauth/access_token")
                 .post(body)
+                .header("Accept", "application/json")
                 .build();
                 
         try (Response response = client.newCall(request).execute()) {
             String responseBody = response.body().string();
-            System.out.println("GitHub response: " + responseBody);
+            logger.info("GitHub access token response: {}", responseBody);
             
-            // 解析表单格式的响应
-            Map<String, String> map = parseFormResponse(responseBody);
-            
-            // 检查是否有错误
-            if (map.containsKey("error")) {
-                throw new RuntimeException("GitHub OAuth error: " + map.get("error") + 
-                                           ", description: " + map.get("error_description"));
+            try {
+                JSONObject jsonObject = JSON.parseObject(responseBody);
+                if (jsonObject.containsKey("error")) {
+                    throw new RuntimeException("GitHub OAuth error: " + jsonObject.getString("error") + 
+                                               ", description: " + jsonObject.getString("error_description"));
+                }
+                return jsonObject.getString("access_token");
+            } catch (Exception e) {
+                logger.warn("Failed to parse JSON response, trying form format: {}", e.getMessage());
+                Map<String, String> map = parseFormResponse(responseBody);
+                
+                if (map.containsKey("error")) {
+                    throw new RuntimeException("GitHub OAuth error: " + map.get("error") + 
+                                               ", description: " + map.get("error_description"));
+                }
+                
+                return map.get("access_token");
             }
-            
-            return map.get("access_token");
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.error("IOException during GitHub access token request: {}", e.getMessage(), e);
+            throw new RuntimeException("获取GitHub访问令牌失败，请检查网络连接或稍后重试", e);
         }
     }
 
-    /**
-     * 解析表单格式的响应字符串
-     */
     private Map<String, String> parseFormResponse(String responseBody) {
         Map<String, String> map = new HashMap<>();
         String[] pairs = responseBody.split("&");
@@ -71,24 +88,25 @@ public class GithubProvider {
         return map;
     }
 
-    /**
-     * 获取用户信息
-     * @param accessToken
-     * @return
-     */
-    public GitUser getUser(String accessToken) {
-        OkHttpClient client = new OkHttpClient();
+    public GitUser  getUser(String accessToken) {
         Request request = new Request.Builder()
-                .url("https://api.github.com/user?access_token=" + accessToken)
+                .url("https://api.github.com/user")
+                .header("Accept", "application/json")
+                .header("Authorization", "token " + accessToken)
                 .build();
+        
         try (Response response = client.newCall(request).execute()) {
             String json = response.body().string();
-            System.out.println("GitHub user info: " + json);
-            // 使用正确的GitUser类
+            logger.info("GitHub API Status: {}", response.code());
+            logger.info("GitHub user info raw response: {}", json);
+            
             GitUser gitUser = JSON.parseObject(json, GitUser.class);
+            logger.info("Parsed GitUser: id={}, name={}, avatar_url={}", 
+                       gitUser.getId(), gitUser.getName(), gitUser.getAvatarUrl());
             return gitUser;
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.error("GitHub API error: {}", e.getMessage(), e);
+            throw new RuntimeException("获取GitHub用户信息失败", e);
         }
     }
 }

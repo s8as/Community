@@ -1,0 +1,109 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${sectionName}"></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <link rel="stylesheet" type="text/css" href="/css/bootstrap.css"></link>
+    <link rel="stylesheet" type="text/css" href="/css/bootstrap-theme.min.css"></link>
+    <!-- 引入jQuery -->
+    <script src="/https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="/js/bootstrap.min.js" type="application/javascript"></script>
+</head>
+<body>
+<div th:replace="navigation :: nav"></div>
+<div class="container-fluid main">
+    <div class="row">
+        <div class="col-lg-9 col-md-12 col-sm-12">
+            <h2><span th:text="${sectionName}"></span></h2>
+            <hr>
+            
+            <!-- 只有当pagination对象存在时，才显示问题列表 -->
+            <div th:if="${pagination != null}">
+                <div class="media" th:each="question : ${pagination.questionList}">
+                    <div class="media-left media-middle">
+                        <a th:href="@{/question/{id}(id=${question.id})}">
+                            <img class="media-object img-rounded" th:src="${question.user != null ? question.user.avatarUrl : 'https://via.placeholder.com/50'}" width="50" height="50" />
+                        </a>
+                    </div>
+                    <div class="media-body">
+                        <!-- 正确显示问题标题 -->
+                        <h4 class="media-heading" th:text="${question.title}"></h4>
+                        <!-- 正确显示问题描述（截取前100个字符） -->
+                        <p th:text="${#strings.abbreviate(question.description, 100)}"></p>
+                        <!-- 正确显示问题统计信息 -->
+                        <span class="text-desc" th:text="${question.commentCount} + '个回复'">2个回复</span>
+                        <span class="text-desc" th:text="${question.viewCount} + '次浏览'">10次浏览</span>
+                        <span class="text-desc" th:text="${question.likeCount} + '个点赞'">5个点赞</span>
+                        <!-- 显示标签 -->
+                        <span class="label label-info" th:text="${question.tag}">标签</span>
+                        <!-- 显示创建者名称 -->
+                        <span class="text-desc" th:if="${question.user != null}">· 作者: <span th:text="${question.user.name}"></span></span>
+                    </div>
+                </div>
+                
+                <!-- 只有当pagination对象存在时，才显示分页控件 -->
+                <nav aria-label="Page navigation">
+                    <ul class="pagination">
+                        <!-- 上一页 -->
+                        <li th:class="${pagination.showPrevious ? '' : 'disabled'}">
+                            <a th:href="@{/profile/questions(page=${pagination.page - 1})}" th:if="${pagination.showPrevious}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                            <span th:unless="${pagination.showPrevious}" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </span>
+                        </li>
+
+                        <!-- 首页 -->
+                        <li th:if="${pagination.showFirstPage}">
+                            <a th:href="@{/profile/questions(page=1)}">1</a>
+                        </li>
+
+                        <!-- 首页省略号 -->
+                        <li th:if="${pagination.showFirstPage}" class="disabled">
+                            <a href="#">...</a>
+                        </li>
+
+                        <!-- 页码列表 -->
+                        <li th:each="pageItem : ${pagination.pages}" th:class="${pageItem == pagination.page ? 'active' : ''}">
+                            <a th:href="@{/profile/questions(page=${pageItem})}" th:text="${pageItem}">[[${pageItem}]]</a>
+                        </li>
+
+                        <!-- 末页省略号 -->
+                        <li th:if="${pagination.showEndpage}" class="disabled">
+                            <a href="#">...</a>
+                        </li>
+
+                        <!-- 末页 -->
+                        <li th:if="${pagination.showEndpage}">
+                            <a th:href="@{/profile/questions(page=${pagination.totalPage})}" th:text="${pagination.totalPage}">[[${pagination.totalPage}]]</a>
+                        </li>
+
+                        <!-- 下一页 -->
+                        <li th:class="${pagination.showNext ? '' : 'disabled'}">
+                            <a th:href="@{/profile/questions(page=${pagination.page + 1})}" th:if="${pagination.showNext}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                            <span th:unless="${pagination.showNext}" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </span>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            
+            <!-- 当action为replies时，显示提示信息 -->
+            <div th:if="${section == 'replies'}">
+                <p>我的回复功能正在开发中...</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-12 col-sm-12">
+            <div class="list-group">
+                <a href="/profile/questions"  th:class="${section == 'questions' ? 'active list-group-item' : 'list-group-item'}">我的问题</a>
+                <a href="/profile/replies"  th:class="${section == 'replies' ? 'active list-group-item' : 'list-group-item'}">我的回复</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
