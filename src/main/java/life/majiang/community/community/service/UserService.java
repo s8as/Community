@@ -16,7 +16,6 @@ public class UserService {
     @Autowired
     private UserMapper userMapper;
     public void createOrUpdate(GitUser gitUser, HttpServletResponse response, HttpSession session) {
-        User user = userMapper.findByAccountId(String.valueOf(gitUser.getId()));
         if (gitUser != null) {
             // 查找是否已有该用户
             User existingUser = userMapper.findByAccountId(String.valueOf(gitUser.getId()));
@@ -50,7 +49,7 @@ public class UserService {
                 newUser.setAvatarUrl(gitUser.getAvatarUrl());
 
                 // 保存用户到数据库
-                userMapper.insert(user);
+                userMapper.insert(newUser);
 
                 // 设置token到Cookie
                 Cookie cookie = new Cookie("token", token);

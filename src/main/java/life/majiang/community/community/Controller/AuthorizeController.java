@@ -27,19 +27,30 @@ public class AuthorizeController {
     @Autowired
     private UserService userService;
 
+    @Value("${github.login.url}")
+    private String githubLoginUrl;
+
+    @Value("${github.client.id}")
+    private String clientId;
+
+    @Value("${github.client.secret}")
+    private String secret;
+
+    @Value("${github.redirect.uri}")
+    private String redirectUri;
+
     
     @GetMapping("/callback")
     public String callback(@RequestParam("code") String code,
-                           @RequestParam("state") String state,
                            HttpServletRequest request,
                            HttpServletResponse response,
                            HttpSession session) {
         AccessTokenDTO accessTokenDTO = new AccessTokenDTO();
         accessTokenDTO.setCode(code);
-        accessTokenDTO.setState(state);
-        accessTokenDTO.setClient_id("Ov23li7EPHx3osz1vwmm");
-        accessTokenDTO.setClient_secret("d849f135060df4a5c7cd2bddc6445472bee50ca2");
-        accessTokenDTO.setRedirect_uri("http://localhost:8080/callback");
+        accessTokenDTO.setState("");
+        accessTokenDTO.setClient_id(clientId);
+        accessTokenDTO.setClient_secret(secret);
+        accessTokenDTO.setRedirect_uri(redirectUri);
         
         String accessToken = githubProvider.getAccessToken(accessTokenDTO);
         GitUser gitUser = githubProvider.getUser(accessToken);

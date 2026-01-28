@@ -39,11 +39,11 @@ public class GithubProvider {
                 .add("client_secret", accessTokenDTO.getClient_secret())
                 .add("code", accessTokenDTO.getCode())
                 .add("redirect_uri", accessTokenDTO.getRedirect_uri())
-                .add("state", accessTokenDTO.getState())
+                .add("grant_type", "authorization_code")
                 .build();
                 
         Request request = new Request.Builder()
-                .url("https://github.com/login/oauth/access_token")
+                .url("https://gitee.com/oauth/token")
                 .post(body)
                 .header("Accept", "application/json")
                 .build();
@@ -90,9 +90,7 @@ public class GithubProvider {
 
     public GitUser  getUser(String accessToken) {
         Request request = new Request.Builder()
-                .url("https://api.github.com/user")
-                .header("Accept", "application/json")
-                .header("Authorization", "token " + accessToken)
+                .url("https://gitee.com/api/v5/user?access_token="+ accessToken)
                 .build();
         
         try (Response response = client.newCall(request).execute()) {
